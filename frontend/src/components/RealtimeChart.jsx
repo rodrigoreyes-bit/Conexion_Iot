@@ -1,4 +1,3 @@
-
 import {
   LineChart,
   Line,
@@ -21,50 +20,77 @@ export default function RealtimeChart({ history }) {
     agua: lectura.nivelAguaPct
   }));
 
+  // Configuración de los tres gráficos
+  const graficos = [
+    {
+      titulo: 'Temperatura',
+      variable: 'temperatura',
+      color: '#ef449a',
+      nombre: 'Temperatura (°C)',
+      dominio: [0, 'auto'],
+      tipo: 'monotone'
+    },
+    {
+      titulo: 'Humedad',
+      variable: 'humedad',
+      color: '#22c55e',
+      nombre: 'Humedad (%)',
+      dominio: [0, 100],
+      tipo: 'monotone'
+    },
+    {
+      titulo: 'Nivel de agua',
+      variable: 'agua',
+      color: '#3b82f6',
+      nombre: 'Nivel de agua (%)',
+      dominio: [0, 100],
+      tipo: 'stepAfter'
+    }
+  ];
+
   return (
     <section className="chart-section">
-      <h2>Gráfico en tiempo real</h2>
+      <h2>Gráficos en tiempo real</h2>
 
-      <div className="chart-container">
-        <ResponsiveContainer width="100%" height={320}>
-          <LineChart data={datos}>
-            <CartesianGrid strokeDasharray="3 3" />
+      <div className="charts-grid">
 
-            <XAxis dataKey="hora" />
-            <YAxis domain={[0, 100]} />
+        {graficos.map((grafico) => (
+          <div
+            className="chart-container"
+            key={grafico.variable}
+          >
+            <h3
+              className="chart-title"
+              style={{ color: grafico.color }}
+            >
+              {grafico.titulo}
+            </h3>
 
-            <Tooltip />
-            <Legend />
+            <ResponsiveContainer width="100%" height={250}>
+              <LineChart data={datos}>
+                <CartesianGrid strokeDasharray="3 3" />
 
-            <Line
-              type="monotone"
-              dataKey="temperatura"
-              stroke="#ef449a"
-              strokeWidth={3}
-              name="Temperatura (°C)"
-              dot={{ r: 4 }}
-            />
+                <XAxis dataKey="hora" />
+                <YAxis domain={grafico.dominio} />
 
-            <Line
-              type="monotone"
-              dataKey="humedad"
-              stroke="#22c55e"
-              strokeWidth={3}
-              name="Humedad (%)"
-              dot={{ r: 4 }}
-            />
+                <Tooltip />
+                <Legend />
 
-            <Line
-              type="monotone"
-              dataKey="agua"
-              stroke="#3b82f6"
-              strokeWidth={3}
-              name="Nivel de agua (%)"
-              dot={{ r: 4 }}
-            />
+                <Line
+                  type={grafico.tipo}
+                  dataKey={grafico.variable}
+                  stroke={grafico.color}
+                  strokeWidth={3}
+                  name={grafico.nombre}
+                  dot={{ r: 4 }}
+                  isAnimationActive={false}
+                />
 
-          </LineChart>
-        </ResponsiveContainer>
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        ))}
+
       </div>
     </section>
   );

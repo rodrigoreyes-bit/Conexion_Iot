@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { api, socket } from './services/api.js';
 
@@ -7,17 +8,23 @@ import AlertList from './components/AlertList.jsx';
 import RealtimeChart from './components/RealtimeChart.jsx';
 import HourlyAverage from './components/HourlyAverage.jsx';
 
-
-
 export default function App() {
-const [latest, setLatest] = useState(null);
-const [history, setHistory] = useState([]);
-const [connected, setConnected] = useState(false);
+  const [latest, setLatest] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [connected, setConnected] = useState(false);
+  const [hourly, setHourly] = useState([]);
 
   useEffect(() => {
     // Carga inicial por HTTP
     api.latest().then(setLatest).catch(console.error);
     api.history().then(setHistory).catch(console.error);
+
+    // Obtener los promedios por hora desde el backend
+    const loadHourly = () => {
+      api.hourly().then(setHourly).catch(console.error);
+    };
+
+    loadHourly();
 
     // Tiempo real por WebSocket
     const onConnect = () => setConnected(true);
@@ -29,6 +36,9 @@ const [connected, setConnected] = useState(false);
       setHistory((prev) =>
         [reading, ...prev].slice(0, 10)
       );
+
+      // Actualizar los promedios al recibir una nueva lectura
+      loadHourly();
     };
 
     socket.on('connect', onConnect);
@@ -46,9 +56,8 @@ const [connected, setConnected] = useState(false);
     };
   }, []);
 
-
-// Obtener la lectura anterior para calcular tendencias
-const previousReading = history.length >= 2 ? history[1] : null;
+  // Obtener la lectura anterior para calcular tendencias
+  const previousReading = history.length >= 2 ? history[1] : null;
 
   return (
     <main className="container">
@@ -91,9 +100,9 @@ const previousReading = history.length >= 2 ? history[1] : null;
         <p>Esperando datos del sensor…</p>
       )}
 
-      {<RealtimeChart history={history} />}
+      <RealtimeChart history={history} />
 
-      <HourlyAverage history={history} />
+      <HourlyAverage hourly={hourly} />
 
       <HistoryTable rows={history} />
     </main>

@@ -68,7 +68,7 @@ th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e5e7eb; 
   }
 }
 
-/* Gráfico en tiempo real */
+//* Gráficos en tiempo real */
 
 .chart-section {
   margin-top: 30px;
@@ -79,13 +79,25 @@ th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e5e7eb; 
   margin-bottom: 20px;
 }
 
-.chart-container {
-  background: white;
-  padding: 25px 15px;
-  border-radius: 12px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
 }
 
+.chart-container {
+  background: white;
+  padding: 20px 15px;
+  border-radius: 12px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  min-width: 0;
+}
+
+.chart-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 20px 15px;
+}
 
 /* Promedio de temperatura por hora */
 
