@@ -1,26 +1,34 @@
 # Arquitectura del sistema – Conexión IoT
 
+Muestra los nodos físicos y de infraestructura, y cómo se comunican entre sí.
+
 ```mermaid
 flowchart TD
-    A["ESP32 / Simulador"] 
-    B["Backend en Railway<br/>Node.js + Express"]
-    C[("MongoDB Atlas<br/>Almacenamiento permanente")]
-    D[("Upstash Redis<br/>Última lectura y últimas 10 lecturas")]
-    E["Redis Pub/Sub<br/>Canal: sensor:new-reading"]
-    F["Socket.IO<br/>Comunicación en tiempo real"]
-    G["Frontend en Railway<br/>React + Vite"]
-    H["Dashboard web<br/>Visualización de sensores"]
+    A["ESP32 / Simulador<br/>Sensores: temperatura, humedad, nivel de agua<br/>Envía JSON por WiFi cada 10 s"]
 
-    A -->|"POST /sensor-data<br/>Envío de lecturas JSON"| B
+    subgraph CF["CLOUDFLARE"]
+        B["Cloudflare Tunnel<br/>Acceso público al backend local"]
+        C["Cloudflare Pages<br/>Hosting del frontend"]
+    end
 
-    B -->|"Guardar lectura"| C
-    B -->|"Actualizar caché"| D
-    B -->|"Publicar nueva lectura"| E
-    E -->|"Notificar nueva lectura"| F
-    F -->|"Evento new-reading"| G
-    G --> H
+    subgraph LOCAL["COMPUTADOR LOCAL"]
+        D["Backend · Node.js + Express + Socket.IO<br/>Puerto 3000"]
 
-    G -->|"GET /sensor-data/latest<br/>GET /sensor-data/history"| B
-    B -->|"Consultar lecturas"| C
-    B -->|"Consultar caché"| D
+        subgraph DOCKER["Docker"]
+            E[("MongoDB<br/>Historial permanente")]
+            F[("Redis<br/>Última lectura, últimas 10, contadores<br/>Caché de promedios TTL 60 s<br/>Pub/Sub")]
+        end
+    end
+
+    I["Navegador del usuario<br/>Dashboard React + Vite"]
+
+    A -->|"POST /sensor-data"| B
+    B -->|"Reenvío HTTP"| D
+
+    D -->|"Guarda lecturas y calcula promedios"| E
+    D -->|"Caché, historial y Pub/Sub"| F
+
+    C -->|"Entrega la aplicación"| I
+    I <-->|"HTTP: latest, history<br/>WebSocket: new-reading"| B
+    B <-->|"Reenvío HTTP y WebSocket"| D
 ```

@@ -1,66 +1,42 @@
 # Arquitectura del software – Conexión IoT
 
+Muestra la organización interna del código: capas, módulos y dependencias entre archivos.
+
 ```mermaid
 flowchart TB
     subgraph BACK["BACKEND - Node.js + Express"]
-        A["server.js<br/>Inicio del servidor"]
-        B["app.js<br/>Configuración de Express"]
-        C["routes/index.js<br/>Rutas de la API"]
-        D["controllers/sensorController.js<br/>Control de solicitudes"]
-        E["services/sensorService.js<br/>Validaciones, alertas y lógica de negocio"]
+        A["server.js / app.js<br/>Inicio y configuración"]
+        B["routes + controllers<br/>Endpoints y respuestas HTTP"]
+        C["services/sensorService.js<br/>Validación, alertas y lógica de negocio"]
 
         subgraph DATA["Acceso a datos"]
-            F["repositories/readingRepository.js"]
-            G["repositories/cacheRepository.js"]
-            H["models/Reading.js"]
+            D["readingRepository + models<br/>MongoDB (Mongoose)"]
+            E["cacheRepository<br/>Redis: caché, historial, contadores, Pub/Sub"]
         end
 
-        subgraph CONFIG["Configuración y tiempo real"]
-            ENV["config/env.js<br/>Variables de entorno"]
-            I["config/mongo.js"]
-            J["config/redis.js"]
-            K["realtime/socket.js<br/>Socket.IO"]
-        end
+        F["realtime/socket.js<br/>Socket.IO + suscripción Redis"]
+        G["config/<br/>env, mongo, redis"]
 
         A --> B
-        A -->|"connectMongo()"| I
-        A -->|"setupSocket()"| K
         B --> C
         C --> D
-        D --> E
-        E --> F
-        E --> G
-        E -->|"Umbrales de alertas"| ENV
-        F --> H
-        I -.->|"Conexión Mongoose"| H
-        G --> J
-        K -->|"redisSub (suscripción)"| J
-        K -->|"Importa CHANNEL"| G
-
-        I -.-> ENV
-        J -.-> ENV
-        K -.-> ENV
-        B -.-> ENV
+        C --> E
+        A --> F
+        F -->|"Canal sensor:new-reading"| E
+        G -.->|"Configuración"| A
+        G -.-> D
+        G -.-> E
     end
 
     subgraph FRONT["FRONTEND - React + Vite"]
-        L["main.jsx<br/>Punto de entrada"]
-        M["App.jsx<br/>Componente principal"]
-        N["services/api.js<br/>HTTP y Socket.IO"]
+        H["App.jsx<br/>Estado y eventos en tiempo real"]
+        I["services/api.js<br/>HTTP (fetch) y Socket.IO"]
+        J["Componentes<br/>SensorCard · HistoryTable · AlertList<br/>RealtimeChart · HourlyAverage"]
 
-        subgraph COMPONENTS["Componentes visuales"]
-            O["SensorCard.jsx"]
-            P["HistoryTable.jsx"]
-            Q["AlertList.jsx"]
-        end
-
-        L --> M
-        M --> N
-        M --> O
-        M --> P
-        M --> Q
+        H --> I
+        H -->|"latest, history<br/>(props)"| J
     end
 
-    N -->|"HTTP (fetch)"| B
-    N <-->|"WebSocket"| K
+    I -->|"HTTP"| B
+    I <-->|"WebSocket"| F
 ```
